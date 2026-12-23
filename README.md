@@ -227,6 +227,12 @@ Examples:
 { "fen": "<FEN>", "player": "magnus", "use_mcts": true }
 ```
 
+When MCTS answers, `mcts_visits` lists its five most visited moves:
+
+```json
+{ "move": "e2e4", "method": "mcts", "mcts_visits": [{ "move": "e2e4", "visits": 41 }] }
+```
+
 Common server variables:
 
 | Variable | Default | Purpose |

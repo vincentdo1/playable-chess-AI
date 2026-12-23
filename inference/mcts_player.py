@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import chess
 import chess.polyglot
@@ -32,6 +32,8 @@ class MCTSStats:
     terminal_hits: int = 0
     elapsed: float = 0.0
     stop_reason: str = 'not_started'
+    # (UCI move, visits) for each root move searched, most visited first.
+    root_visits: list[tuple[str, int]] = field(default_factory=list)
 
 
 class MCTSNode:
@@ -390,6 +392,14 @@ def mcts_search_best_move_with_stats(
         time_limit=time_limit,
     )
     move = select_move_from_root(root, temperature=move_temperature)
+    stats.root_visits = sorted(
+        (
+            (m.uci(), child.visit_count)
+            for m, child in root.children.items() if child.visit_count > 0
+        ),
+        key=lambda pair: pair[1],
+        reverse=True,
+    )
 
     if verbose and move is not None:
         chosen = root.children[move]

@@ -70,6 +70,19 @@ def test_mcts_never_exceeds_simulation_budget(monkeypatch):
     assert stats.stop_reason == 'simulation_limit'
 
 
+def test_mcts_reports_root_visits_most_visited_first(monkeypatch):
+    monkeypatch.setattr(mcts_player, '_batched_eval', _fake_batched_eval)
+    move, stats = mcts_player.mcts_search_best_move_with_stats(
+        _SpecOnlyModel(), chess.Board(), num_simulations=32, batch_size=4,
+    )
+    counts = [visits for _, visits in stats.root_visits]
+    assert stats.root_visits[0][0] == move.uci()
+    assert counts == sorted(counts, reverse=True)
+    assert min(counts) > 0
+    # Every simulation passes through exactly one root move.
+    assert sum(counts) == stats.simulations
+
+
 def test_search_cache_key_includes_v3_clock_and_v2_history():
     start = chess.Board()
     same_position_later = chess.Board()
@@ -155,6 +168,10 @@ def test_mcts_request_can_only_reduce_server_budget(monkeypatch):
             simulations=48,
             elapsed=0.25,
             stop_reason='time_limit',
+            root_visits=[
+                ('e2e4', 20), ('d2d4', 12), ('g1f3', 8),
+                ('c2c4', 4), ('e2e3', 3), ('a2a3', 1),
+            ],
         )
 
     monkeypatch.setattr(backend_app, 'DEFAULT_MAGNUS_USE_MCTS', True)
@@ -169,6 +186,8 @@ def test_mcts_request_can_only_reduce_server_budget(monkeypatch):
     assert response['mcts_simulations_requested'] == 500
     assert response['mcts_simulations_budget'] == 64
     assert response['mcts_simulations'] == 48
+    assert len(response['mcts_visits']) == 5
+    assert response['mcts_visits'][0] == {'move': 'e2e4', 'visits': 20}
 
 
 def test_required_model_controls_readiness_but_not_liveness(monkeypatch):

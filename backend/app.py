@@ -138,6 +138,8 @@ DEFAULT_MAGNUS_MCTS_POLICY_TEMP = _env_float(
 DEFAULT_MAGNUS_MCTS_TIME_LIMIT = _env_float(
     'MAGNUS_MCTS_TIME_LIMIT', 0, minimum=0.0, maximum=120.0
 )
+# Root moves listed in a reply, so a client can show what was weighed.
+MCTS_VISITS_IN_REPLY = 5
 MAGNUS_MCTS_SIMULATION_LIMIT = min(
     DEFAULT_MAGNUS_MCTS_SIMULATIONS,
     DEFAULT_MAGNUS_MCTS_MAX_SIMULATIONS,
@@ -368,6 +370,10 @@ def _get_magnus_move(board, data):
             'mcts_time_limit': time_limit,
             'mcts_elapsed': round(stats.elapsed, 4),
             'mcts_stop_reason': stats.stop_reason,
+            'mcts_visits': [
+                {'move': uci, 'visits': visits}
+                for uci, visits in stats.root_visits[:MCTS_VISITS_IN_REPLY]
+            ],
             'temperature': temperature,
         }, 200
 
